@@ -1,24 +1,23 @@
-
-
-from core.dataset import load_data, prepare_data, split_data
-from core.model import create_model, save_model
 from typing import Tuple
-import pandas as pd
-
-
+from pipeline.builder import VirusModelBuilder
 
 def train_pipeline(data_path: str, model_path: str) -> Tuple:
     
-    # Data preparation
-    df = load_data(data_path)
-    X, y = prepare_data(df)
-    X_train, X_test, y_train, y_test = split_data(X, y)
+    # Instantiate the Builder
+    builder = VirusModelBuilder()
     
-    # Model training
-    model = create_model()
-    model.fit(X_train, y_train)
+    # Chain the steps (Fluent Interface)
+    builder.set_paths(data_path, model_path) \
+           .load_data_step() \
+           .prepare_data_step() \
+           .split_data_step() \
+           .train_model_step() \
+           .save_model_step()
     
-    # Model persistence
-    save_model(model, model_path)
+    # Retrieve the final system and test data
+    system = builder.get_system()
+    X_test, y_test = builder.get_test_data()
     
-    return model, X_test, y_test
+    # Return the raw model to maintain compatibility with app/main.py
+    # which expects (model, X_test, y_test)
+    return system.model, X_test, y_test
